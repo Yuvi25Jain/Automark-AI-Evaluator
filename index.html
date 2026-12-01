@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoMark — Smart Exam Evaluation Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ==================== TEACHER LOGIN SCREEN ==================== -->
+  <div id="login-view" class="login-wrapper">
+    <div class="login-card">
+      <div class="brand-header">
+        <div class="brand-logo">AM</div>
+        <div>
+          <h1>AutoMark</h1>
+          <p class="subtitle">Smart Exam Evaluation Assistant</p>
+        </div>
+      </div>
+
+      <p class="login-intro">
+        Sign in to upload step-wise answer keys, grade scanned student answer sheets automatically, and generate downloadable student reports.
+      </p>
+
+      <form id="login-form" class="form-stack">
+        <div class="form-group">
+          <label for="teacher-email">Teacher Email</label>
+          <input type="email" id="teacher-email" placeholder="meera.sharma@school.edu" required />
+        </div>
+        <div class="form-group">
+          <label for="teacher-password">Password</label>
+          <input type="password" id="teacher-password" placeholder="Enter password" required />
+        </div>
+        <p id="login-error" class="error-text hidden">Please enter a valid email and password.</p>
+        <button type="submit" class="btn btn-primary btn-full">Sign In to Teacher Portal</button>
+      </form>
+
+      <div class="divider"><span>or</span></div>
+
+      <button type="button" id="demo-login-btn" class="btn btn-secondary btn-full">
+        Quick Demo Sign-In (Prof. Meera Sharma)
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="app-view" class="app-shell hidden">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-logo small">AM</div>
+        <div>
+          <span class="brand-title">AutoMark</span>
+          <span class="badge badge-soft">Teacher Portal</span>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Navigation">
+        <button class="nav-tab active" data-tab="evaluate">Evaluate Answer Sheet</button>
+        <button class="nav-tab" data-tab="report">Student Report</button>
+        <button class="nav-tab" data-tab="admin">
+          Teacher Admin Panel
+          <span id="admin-count-badge" class="pill-count">3</span>
+        </button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="teacher-pill">
+          <span class="avatar-dot">MS</span>
+          <span id="teacher-name-display">Prof. Meera Sharma</span>
+        </div>
+        <button id="logout-btn" class="btn btn-ghost btn-sm">Sign Out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- ==================== TAB 1: EVALUATE ANSWER SHEET ==================== -->
+      <section id="tab-evaluate" class="tab-panel active">
+        <div class="page-header">
+          <div>
+            <h2>Evaluate Student Answer Sheet</h2>
+            <p class="muted">Upload your step-wise marking guide and a scanned student script to begin automatic evaluation.</p>
+          </div>
+          <label class="toggle-label" title="Hide student names during grading to prevent bias">
+            <input type="checkbox" id="blind-grading-toggle" checked />
+            <span>Anonymous Roll-Number Grading</span>
+          </label>
+        </div>
+
+        <div class="grid-two">
+          <!-- Left Card: Step-Wise Model Answer Key -->
+          <div class="card">
+            <div class="card-header">
+              <h3>1. Step-Wise Answer Key & Marking Guide</h3>
+              <label class="btn btn-outline btn-sm upload-btn">
+                Upload Key File
+                <input type="file" id="answer-key-upload" accept=".txt,.json,.pdf,.doc,.docx" hidden />
+              </label>
+            </div>
+            <p id="key-file-status" class="helper-text">Loaded: Physics Mid-Term Marking Guide (10 Marks Total)</p>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="subject-input">Subject / Exam Title</label>
+                <input type="text" id="subject-input" value="Physics — Kinematics & Motion" />
+              </div>
+              <div class="form-group">
+                <label for="max-marks-display">Total Marks</label>
+                <input type="text" id="max-marks-display" value="10" readonly />
+              </div>
+            </div>
+
+            <div id="rubric-list" class="rubric-container"></div>
+
+            <button type="button" id="add-step-btn" class="btn btn-ghost btn-sm">+ Add Step to Marking Guide</button>
+          </div>
+
+          <!-- Right Card: Student Answer Sheet Upload & Scan Preview -->
+          <div class="card">
+            <div class="card-header">
+              <h3>2. Student Scanned Answer Sheet</h3>
+              <button type="button" id="load-sample-btn" class="btn btn-outline btn-sm">Load Sample Script</button>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="roll-number-input">Student Roll Number</label>
+                <input type="text" id="roll-number-input" value="2027-PHY-114" required />
+              </div>
+              <div class="form-group">
+                <label for="student-name-input">Student Name (Hidden in Blind Mode)</label>
+                <input type="text" id="student-name-input" value="Aarav Verma" />
+              </div>
+            </div>
+
+            <div id="drop-zone" class="drop-zone">
+              <p class="drop-title">Drop scanned answer sheet here or click to browse</p>
+              <p class="muted small">Supports JPG, PNG, or PDF scans</p>
+              <input type="file" id="sheet-upload" accept="image/*,.pdf" hidden />
+            </div>
+
+            <div class="preview-box">
+              <div class="preview-toolbar">
+                <span class="small fw-600">Scan Preview & Clarity Mode:</span>
+                <div class="btn-group">
+                  <button type="button" class="filter-btn active" data-filter="enhanced">Auto-Enhanced</button>
+                  <button type="button" class="filter-btn" data-filter="original">Original Scan</button>
+                </div>
+              </div>
+              <canvas id="scan-canvas" width="520" height="230"></canvas>
+            </div>
+
+            <button type="button" id="run-evaluation-btn" class="btn btn-primary btn-full btn-lg">
+              Analyze & Grade Answer Sheet
+            </button>
+          </div>
+        </div>
+
+        <!-- 6-Stage Progress Tracker -->
+        <div id="pipeline-card" class="card mt-24 hidden">
+          <div class="card-header">
+            <h3>Evaluation Progress</h3>
+            <span id="pipeline-status-badge" class="badge badge-info">Processing...</span>
+          </div>
+          <div id="pipeline-steps" class="steps-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: STUDENT REPORT & TEACHER OVERRIDE ==================== -->
+      <section id="tab-report" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <h2>Student Evaluation Report</h2>
+            <p class="muted">Review step-by-step marks, adjust scores if needed, and download the official PDF report.</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="download-pdf-btn" class="btn btn-primary">
+              Download Detailed PDF Report
+            </button>
+          </div>
+        </div>
+
+        <!-- Flag Alert Banner -->
+        <div id="review-flag-banner" class="alert-banner hidden">
+          <div>
+            <strong>Teacher Check Recommended:</strong> One handwritten line had moderate clarity. Please verify the awarded marks below.
+          </div>
+          <button type="button" id="approve-marks-btn" class="btn btn-sm btn-primary">Confirm Marks</button>
+        </div>
+
+        <!-- Report Summary Card -->
+        <div class="card report-card">
+          <div class="report-top">
+            <div>
+              <span class="badge badge-soft" id="report-subject">Physics — Kinematics & Motion</span>
+              <h3 class="mt-8" id="report-student-heading">Roll No: 2027-PHY-114</h3>
+              <p class="muted small" id="report-date">Evaluated on Dec 1, 2026</p>
+            </div>
+            <div class="score-box">
+              <div class="score-value"><span id="report-score">8.5</span> / <span id="report-max">10</span></div>
+              <div class="score-percent" id="report-percent">85% • Distinction</div>
+            </div>
+          </div>
+
+          <hr class="divider-line" />
+
+          <h4 class="section-label">Step-Wise Marking Breakdown & Feedback</h4>
+          <div id="report-breakdown" class="breakdown-list"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: TEACHER ADMIN PANEL ==================== -->
+      <section id="tab-admin" class="tab-panel">
+        <div class="page-header">
+          <div>
+            <h2>Teacher Admin Panel — Evaluated Students</h2>
+            <p class="muted">All evaluated scripts appear here automatically, ordered with the latest submission first.</p>
+          </div>
+          <div class="header-actions">
+            <input type="search" id="admin-search" class="search-input" placeholder="Search roll number or subject..." />
+            <button type="button" id="export-csv-btn" class="btn btn-outline">Export Gradebook (CSV)</button>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <span class="muted small">Total Evaluated Scripts</span>
+            <strong id="stat-total-students">3</strong>
+          </div>
+          <div class="stat-card">
+            <span class="muted small">Class Average Score</span>
+            <strong id="stat-avg-score">78.3%</strong>
+          </div>
+          <div class="stat-card">
+            <span class="muted small">Needs Teacher Check</span>
+            <strong id="stat-flagged-count">1</strong>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <table class="gradebook-table">
+            <thead>
+              <tr>
+                <th>Roll Number</th>
+                <th>Student Name</th>
+                <th>Subject</th>
+                <th>Evaluated At</th>
+                <th>Total Score</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
